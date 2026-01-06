@@ -1,0 +1,110 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum DocumentType {
+  RESUME
+  COVER_LETTER
+}
+
+model UserProfile {
+  id        String   @id @db.Uuid
+  email     String   @unique
+  fullName  String?
+  provider  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  resumes      Resume[]
+  jobs         Job[]
+  matchRuns    MatchRun[]
+  documents    GeneratedDocument[]
+  applications Application[]
+}
+
+model Job {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String?   @db.Uuid
+  company     String
+  role        String
+  location    String?
+  description String
+  structured  Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user        UserProfile? @relation(fields: [userId], references: [id])
+  matchRuns   MatchRun[]
+  applications Application[]
+
+  @@index([userId])
+}
+
+model Resume {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String?  @db.Uuid
+  title       String
+  content     String
+  storagePath String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      UserProfile? @relation(fields: [userId], references: [id])
+  matchRuns MatchRun[]
+
+  @@index([userId])
+}
+
+model MatchRun {
+  id               String   @id @default(uuid()) @db.Uuid
+  jobId            String   @db.Uuid
+  resumeId         String   @db.Uuid
+  fitScore         Int
+  strengths        String[]
+  gaps             String[]
+  keywords         String[]
+  summary          String
+  recommendedFocus String[]
+  createdAt        DateTime @default(now())
+
+  job       Job    @relation(fields: [jobId], references: [id])
+  resume    Resume @relation(fields: [resumeId], references: [id])
+  documents GeneratedDocument[]
+
+  @@index([jobId])
+  @@index([resumeId])
+}
+
+model GeneratedDocument {
+  id          String       @id @default(uuid()) @db.Uuid
+  matchRunId  String       @db.Uuid
+  docType     DocumentType
+  content     String
+  storagePath String?
+  createdAt   DateTime     @default(now())
+
+  matchRun MatchRun @relation(fields: [matchRunId], references: [id])
+
+  @@index([matchRunId])
+}
+
+model Application {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid
+  jobId     String   @db.Uuid
+  status    String
+  appliedAt DateTime?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  user UserProfile? @relation(fields: [userId], references: [id])
+  job  Job          @relation(fields: [jobId], references: [id])
+
+  @@index([userId])
+  @@index([jobId])
+}
